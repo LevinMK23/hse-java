@@ -26,11 +26,24 @@ public class StreamWriter implements Runnable {
 
     @Override
     public void run() {
-        // Writer threads are intentionally infinite for the task contract.
         while (true) {
-            output.print(message);
-            onTick.run();
+            synchronized (monitor) {
+                while (monitor.getCurrentId() != id && !monitor.isLimitReached()) {
+                    try {
+                        monitor.wait();
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+                if (monitor.isLimitReached()) {
+                    monitor.notifyAll();
+                    break;
+                }
+                output.print(message);
+                onTick.run();
+                monitor.nextTurn();
+                monitor.notifyAll();
+            }
         }
     }
-
 }

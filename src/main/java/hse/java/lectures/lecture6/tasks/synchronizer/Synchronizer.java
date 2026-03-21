@@ -21,13 +21,17 @@ public class Synchronizer {
      * Starts infinite writer threads and waits until each writer prints exactly ticksPerWriter ticks
      * in strict ascending id order.
      */
-    public void execute() {
-        // add monitor and sync
+    public void execute() throws InterruptedException {
+        StreamingMonitor monitor = new StreamingMonitor(tasks, ticksPerWriter);
+
         for (StreamWriter writer : tasks) {
+            writer.attachMonitor(monitor);
             Thread worker = new Thread(writer, "stream-writer-" + writer.getId());
             worker.setDaemon(true);
             worker.start();
         }
+
+        monitor.getLatch().await();
     }
 
 }
