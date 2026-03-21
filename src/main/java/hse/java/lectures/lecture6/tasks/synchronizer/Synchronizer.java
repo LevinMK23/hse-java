@@ -1,6 +1,7 @@
 package hse.java.lectures.lecture6.tasks.synchronizer;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class Synchronizer {
 
@@ -22,11 +23,20 @@ public class Synchronizer {
      * in strict ascending id order.
      */
     public void execute() {
-        // add monitor and sync
+        List<Integer> collectedIds = tasks.stream().map(StreamWriter::getId).collect(Collectors.toList());
+        StreamingMonitor monitor = new StreamingMonitor(collectedIds, ticksPerWriter);
+        tasks.forEach(writer -> writer.attachMonitor(monitor));
+        List<Thread> threads = new ArrayList<>();
         for (StreamWriter writer : tasks) {
             Thread worker = new Thread(writer, "stream-writer-" + writer.getId());
             worker.setDaemon(true);
+            threads.add(worker);
             worker.start();
+        }
+        try {
+            monitor.waitForEnd();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
